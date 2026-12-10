@@ -38,6 +38,17 @@ The 2D CNN owner also tested a larger fitting cohort with 44 KAUH patients and e
 - [Metadata](data/metadata/) contains the official labels, split, demographics, and filename corrections.
 - [Processed tables](data/processed/) contain the existing patient, recording, and cycle summaries and segmentation metadata.
 - [Scripts](scripts/), [notebooks](notebooks/), and [figures](reports/figures/) contain the existing exploration and preprocessing work.
+- [Rubric analysis & explainability](reports/rubric_analysis/README.md) contains feature correlation heatmaps, PCA dimensionality reduction, PCA/t-SNE class separability (Silhouette & Fisher ratio), SHAP TreeExplainer (Random Forest), and 2D CNN Grad-CAM plots.
+
+### Run the interactive Streamlit demo
+
+From the repository root (using the experiment virtual environment):
+
+```powershell
+.\experiments\cnn_2d\.venv\Scripts\streamlit run app.py
+```
+
+The app loads all saved checkpoints (`Random Forest`, `1D CNN`, `2D CNN v2`, `2D CNN 5-Fold`, `Pretrained MobileNetV3 MIL`), supports uploading any `.wav` or picking built-in ICBHI test samples, renders live 2D CNN Grad-CAM overlays, and displays the consolidated Train/Val/Test results and rubric analysis plots.
 
 ### Clone with the audio
 
