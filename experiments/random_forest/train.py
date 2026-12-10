@@ -7,6 +7,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import joblib
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix, f1_score
@@ -151,6 +152,7 @@ def run(feature, vectors, rows, output):
         min_samples_leaf=chosen["min_samples_leaf"],
         max_depth=chosen["max_depth"],
     )
+    joblib.dump(final_model, output / f"{feature}_model.joblib")
     predictions = final_model.predict(vectors[test])
 
     prediction_path = output / f"{feature}_predictions.csv"
