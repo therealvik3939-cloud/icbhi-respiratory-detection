@@ -42,10 +42,10 @@ The 2D CNN owner also tested a larger fitting cohort with 44 KAUH patients and e
 
 ### Run the interactive Streamlit demo
 
-From the repository root (using the experiment virtual environment):
+Double-click `run_app.bat` in the repository root, or run:
 
 ```powershell
-.\experiments\cnn_2d\.venv\Scripts\streamlit run app.py
+.\run_app.bat
 ```
 
 The app loads all saved checkpoints (`Random Forest`, `1D CNN`, `2D CNN v2`, `2D CNN 5-Fold`, `Pretrained MobileNetV3 MIL`), supports uploading any `.wav` or picking built-in ICBHI test samples, renders live 2D CNN Grad-CAM overlays, and displays the consolidated Train/Val/Test results and rubric analysis plots.
