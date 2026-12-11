@@ -26,6 +26,7 @@ from features import BINS_PER_OCTAVE, CQT_BINS, FMIN, HOP, RATE, extract, normal
 from model import RecordingCNN, windows
 from experiments.cnn_1d.model import RecordingCNN1D, windows as windows_1d
 from experiments.pretrained_2d.model import PretrainedMIL2D, to_3ch_spectrogram, windows_3ch
+from experiments.pretrained_2d.train_ast import ASTHead, MODEL_ID as AST_MODEL_ID, load_centered_10s
 
 FMAX = float(librosa.cqt_frequencies(CQT_BINS, fmin=FMIN, bins_per_octave=BINS_PER_OCTAVE)[-1])
 COLORS = {"COPD": "#1f5a73", "Healthy": "#2a7f62", "URTI": "#b45309"}
@@ -88,6 +89,29 @@ def load_models():
             fold_models.append((m, fck["mean"], fck["std"]))
         models["cnn2d_mfcc_5fold"] = (fold_models, bundle)
 
+    c2_cqcc_ens_path = REPO / "experiments/cnn_2d/results/ensemble/cqcc_ensemble.pt"
+    if c2_cqcc_ens_path.is_file():
+        bundle = torch.load(c2_cqcc_ens_path, map_location="cpu", weights_only=True)
+        fold_models = []
+        for fck in bundle["folds"]:
+            m = RecordingCNN(len(LABELS), arch=bundle["arch"])
+            m.load_state_dict(fck["model"])
+            m.eval()
+            fold_models.append((m, fck["mean"], fck["std"]))
+        models["cnn2d_cqcc_5fold"] = (fold_models, bundle)
+
+    ast_path = REPO / "experiments/pretrained_2d/results/ast/ast_mil_ensemble.pt"
+    if ast_path.is_file():
+        bundle = torch.load(ast_path, map_location="cpu", weights_only=True)
+        fold_models = []
+        in_dim = bundle["folds"][0]["mean"].shape[1]
+        for fck in bundle["folds"]:
+            m = ASTHead(in_dim, len(LABELS))
+            m.load_state_dict(fck["model"])
+            m.eval()
+            fold_models.append((m, fck["mean"], fck["std"]))
+        models["ast_audioset"] = (fold_models, bundle)
+
     pre_path = REPO / "experiments/pretrained_2d/results/mobilenetv3_mil_ensemble.pt"
     if pre_path.is_file():
         bundle = torch.load(pre_path, map_location="cpu", weights_only=True)
@@ -137,7 +161,41 @@ def compute_logmel(wav_path):
     return mono, np.log(np.maximum(mel, 1e-10)).astype("float32")
 
 
-def predict_all(wav_path, models):
+@st.cache_resource
+def load_ast_backbone():
+    from transformers import ASTModel, AutoFeatureExtractor
+    fe = AutoFeatureExtractor.from_pretrained(AST_MODEL_ID)
+    ast = ASTModel.from_pretrained(AST_MODEL_ID)
+    ast.eval()
+    return fe, ast
+
+
+@st.cache_data
+def load_ast_cache():
+    cache_path = REPO / "experiments/pretrained_2d/cache/ast_16k_10s.npz"
+    if not cache_path.is_file():
+        return {}
+    with np.load(cache_path) as data:
+        return {k: data[k] for k in data.files}
+
+
+def get_ast_embedding(wav_path, rec_name=None):
+    if rec_name:
+        rec_stem = Path(rec_name).stem
+        cache = load_ast_cache()
+        if rec_stem in cache:
+            return cache[rec_stem]
+    fe, ast = load_ast_backbone()
+    wav_16k = load_centered_10s(wav_path)
+    inputs = fe([wav_16k], sampling_rate=16000, return_tensors="pt")
+    with torch.inference_mode():
+        out = ast(**inputs)
+        cls_vec = out.pooler_output
+        mean_vec = out.last_hidden_state[:, 2:].mean(dim=1)
+        return torch.cat((cls_vec, mean_vec), dim=1).squeeze(0).numpy().astype("float32")
+
+
+def predict_all(wav_path, models, rec_name=None):
     feats = extract(wav_path)
     mono, logmel = compute_logmel(wav_path)
     spec3 = to_3ch_spectrogram(logmel)
@@ -174,6 +232,15 @@ def predict_all(wav_path, models):
                 avg_logits += m(patches, weights, torch.zeros(len(weights), dtype=torch.long), 1) / len(fold_models)
         results["2D CNN 5-Fold (MFCC)"] = torch.softmax(avg_logits, dim=1)[0].numpy()
 
+    if "cnn2d_cqcc_5fold" in models:
+        fold_models, bundle = models["cnn2d_cqcc_5fold"]
+        avg_logits = torch.zeros((1, len(LABELS)))
+        for m, mean, std in fold_models:
+            patches, weights = windows(feats["cqcc"], mean, std, pad_mode=bundle.get("pad_mode", "zero"))
+            with torch.inference_mode():
+                avg_logits += m(patches, weights, torch.zeros(len(weights), dtype=torch.long), 1) / len(fold_models)
+        results["2D CNN 5-Fold (CQCC)"] = torch.softmax(avg_logits, dim=1)[0].numpy()
+
     if "pretrained_mil_v2" in models:
         fold_models, _ = models["pretrained_mil_v2"]
         avg_logits = torch.zeros((1, len(LABELS)))
@@ -182,6 +249,23 @@ def predict_all(wav_path, models):
             with torch.inference_mode():
                 avg_logits += m(patches, weights, torch.zeros(len(weights), dtype=torch.long), 1) / len(fold_models)
         results["Pretrained MobileNetV3 MIL"] = torch.softmax(avg_logits, dim=1)[0].numpy()
+
+    if "ast_audioset" in models:
+        emb = get_ast_embedding(wav_path, rec_name=rec_name)
+        fold_models, _ = models["ast_audioset"]
+        avg_logits = torch.zeros((1, len(LABELS)))
+        for m, mean, std in fold_models:
+            xt = torch.from_numpy(((emb[None, :] - mean.numpy()) / std.numpy()).astype("float32"))
+            with torch.inference_mode():
+                avg_logits += m(xt) / len(fold_models)
+        results["AudioSet AST (5-Fold)"] = torch.softmax(avg_logits, dim=1)[0].numpy()
+
+    if all(k in results for k in ("AudioSet AST (5-Fold)", "2D CNN 5-Fold (MFCC)", "2D CNN 5-Fold (CQCC)")):
+        results["OOF-Weighted Fusion"] = (
+            0.5 * results["AudioSet AST (5-Fold)"]
+            + 0.4 * results["2D CNN 5-Fold (MFCC)"]
+            + 0.1 * results["2D CNN 5-Fold (CQCC)"]
+        )
 
     return mono, logmel, feats, results
 
@@ -283,15 +367,20 @@ def main():
             st.info("Select an ICBHI test sample or upload a WAV file from the sidebar to run inference.")
         else:
             with st.spinner("Running feature extraction and inference..."):
-                mono, logmel, feats, preds = predict_all(wav_path, models)
+                mono, logmel, feats, preds = predict_all(wav_path, models, rec_name=rec_name)
 
-            neural_probs = [p for name, p in preds.items() if "Random Forest" not in name]
-            consensus = np.mean(neural_probs, axis=0)
-            cons_label = LABELS[int(np.argmax(consensus))]
+            if "OOF-Weighted Fusion" in preds:
+                final_probs = preds["OOF-Weighted Fusion"]
+                final_title = "OOF-Weighted Fusion (0.5 AST + 0.4 MFCC + 0.1 CQCC)"
+            else:
+                neural_probs = [p for name, p in preds.items() if "Random Forest" not in name]
+                final_probs = np.mean(neural_probs, axis=0)
+                final_title = "Neural Ensemble"
+            cons_label = LABELS[int(np.argmax(final_probs))]
 
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Ensemble Prediction", cons_label)
-            c2.metric("Confidence", f"{consensus.max() * 100:.1f}%")
+            c1.metric("Final Prediction", cons_label, help=final_title)
+            c2.metric("Confidence", f"{final_probs.max() * 100:.1f}%")
             c3.metric("Ground Truth", true_label or "Unlabeled")
             c4.metric("Duration", f"{len(mono) / RATE:.1f} s ({RATE} Hz)")
 
