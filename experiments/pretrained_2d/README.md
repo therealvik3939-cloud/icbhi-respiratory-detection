@@ -20,13 +20,7 @@ This experiment directory explores transfer learning and multi-representation fu
 
 ## Figures
 
-Run `python experiments/pretrained_2d/plot_results.py` to regenerate:
-
-![Transfer learning and fusion progression](results/figures/transfer_progression.png)
-
-![AudioSet AST and Fusion confusion matrices](results/figures/ast_and_fusion_cm.png)
-
-![MobileNetV3 MIL v2 official-test recall and confusion matrix](results/figures/recall_and_cm.png)
+Run `python experiments/pretrained_2d/plot_results.py` from the repository root to regenerate the figures locally.
 
 ## Reproduce
 

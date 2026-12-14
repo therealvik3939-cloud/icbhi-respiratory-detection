@@ -71,14 +71,4 @@ Handoff files exported to:
 
 ## Figures
 
-Run `python experiments/cnn_1d/plot_results.py` to regenerate (`.svg` and `.png` under `results/figures/`):
-
-![1D CNN macro-F1 comparison](results/figures/macro_f1.svg)
-
-![1D CNN recall by diagnosis](results/figures/diagnosis_recall.svg)
-
-![1D CNN training and validation curves](results/figures/validation_curves.svg)
-
-![1D CNN timing control](results/figures/timing_control.svg)
-
-![1D CNN confusion matrices](results/figures/confusion_matrices.svg)
+Run `python experiments/cnn_1d/plot_results.py` from the repository root to generate `.svg` and `.png` files under `results/figures/`.
