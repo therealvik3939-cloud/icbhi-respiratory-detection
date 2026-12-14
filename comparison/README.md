@@ -44,14 +44,27 @@ The official view covers **373 recordings from 45 patients** (`349 COPD`, `17 He
 
 Run `python comparison/plot_comparison.py` from the repository root to regenerate all comparison charts (both `.png` and `.svg` are saved in `comparison/figures/`).
 
+### Cross-model macro-F1
+![Cross-model macro-F1 comparison](figures/all_models_macro_f1.png)
+
+### Per-class recall & macro-F1 heatmap
+![Per-class recall and macro-F1 heatmap across all models](figures/all_models_recall_heatmap.png)
+
+### Dataset class imbalance & stethoscope confounding
+![Dataset class imbalance and stethoscope device confounding](figures/dataset_overview.png)
+
 ---
 
-## Per-experiment results
+## Per-experiment results & figures
 
 - **Person 1 · Random Forest** — [README](../experiments/random_forest/README.md) · [Metrics (CQCC)](../experiments/random_forest/results/cqcc_metrics.json) · [Metrics (MFCC)](../experiments/random_forest/results/mfcc_metrics.json)
+  - Figures: [macro_f1.png](../experiments/random_forest/results/figures/macro_f1.png) · [diagnosis_recall.png](../experiments/random_forest/results/figures/diagnosis_recall.png) · [confusion_matrices.png](../experiments/random_forest/results/figures/confusion_matrices.png)
 - **Person 2 · 1D CNN** — [README](../experiments/cnn_1d/README.md) · [Metrics (CQCC)](../experiments/cnn_1d/results/cqcc_metrics.json) · [Metrics (MFCC)](../experiments/cnn_1d/results/mfcc_metrics.json)
+  - Figures: [macro_f1.png](../experiments/cnn_1d/results/figures/macro_f1.png) · [diagnosis_recall.png](../experiments/cnn_1d/results/figures/diagnosis_recall.png) · [validation_curves.png](../experiments/cnn_1d/results/figures/validation_curves.png) · [timing_control.png](../experiments/cnn_1d/results/figures/timing_control.png) · [confusion_matrices.png](../experiments/cnn_1d/results/figures/confusion_matrices.png)
 - **Person 3 · 2D CNN** — [README](../experiments/cnn_2d/README.md) · [CQCC v2](../experiments/cnn_2d/results/v2/cqcc_metrics.json) · [MFCC 5-fold](../experiments/cnn_2d/results/ensemble/mfcc_metrics.json)
+  - Figures: [stage_progression.png](../experiments/cnn_2d/results/figures/stage_progression.png) · [confusion_matrices.png](../experiments/cnn_2d/results/figures/confusion_matrices.png) · [bracets_recall.png](../experiments/cnn_2d/results/figures/bracets_recall.png) · [macro_f1.png](../experiments/cnn_2d/results/figures/macro_f1.png) · [validation.png](../experiments/cnn_2d/results/figures/validation.png)
 - **Follow-up · Pretrained 2D MIL (`MobileNetV3-Small`)** — [README](../experiments/pretrained_2d/README.md) · [Metrics](../experiments/pretrained_2d/results/logmel_delta_metrics.json)
+  - Figures: [macro_f1.png](../experiments/pretrained_2d/results/figures/macro_f1.png) · [recall_and_cm.png](../experiments/pretrained_2d/results/figures/recall_and_cm.png) · [cv_folds.png](../experiments/pretrained_2d/results/figures/cv_folds.png)
 
 ---
 

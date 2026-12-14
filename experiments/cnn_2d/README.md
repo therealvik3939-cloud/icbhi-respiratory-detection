@@ -28,6 +28,8 @@ We used the square-root sampler and MFCC encoder from the updated model as the c
 | Attention | 16 | 0.6324 | 0.5009 | 0.5005 | 0.3850 | 338/349 · 6/17 · 1/7 |
 | Mean + breath supervision | 13 | 0.5983 | 0.4903 | 0.4898 | 0.4579 | 321/349 · 10/17 · 1/7 |
 
+![Macro-F1 for the three models on training folds, official test recordings and the Meditron subset.](results/figures/mfcc_trials.svg)
+
 All Healthy and URTI recordings used Meditron. Its official test subset contained 33 recordings from 20 patients, including nine COPD recordings. Each other test device had only COPD examples, so a three-class device-specific comparison is possible only on Meditron. The association between device and diagnosis limits what we can infer about the cause of errors.
 
 Patient weighting also changes the picture. Giving each of the 45 official test patients equal total weight produced macro-F1 of 0.5065 for mean pooling, 0.4876 for attention, and **0.5288 for breath supervision**. Breath supervision detected Healthy recordings from 8 of 14 Healthy patients (the control detected 7), but detected URTI in only 1 of 4 patients (the control detected 2). The [device audit](results/mfcc_trials/device_audit.csv) includes class counts, recall and precision for training folds, validation, official test and unseen test. The [patient audit](results/mfcc_trials/patient_audit.csv) gives prediction counts per person. The [trial outputs](results/mfcc_trials/) include fold predictions and separate candidate checkpoints.
@@ -49,6 +51,8 @@ We then scored both saved checkpoints on 560 extended-filter BRACETS recordings 
 |---|---:|---:|---:|---:|
 | ICBHI | 314/384 | 1/176 | 41.2% | 41.3% |
 | ICBHI + KAUH | 0/384 | 176/176 | 50.0% | 50.0% |
+
+![BRACETS recall by true diagnosis. The expanded model predicted Healthy on every recording.](results/figures/bracets_recall.svg)
 
 The expanded model reached 50% by calling every external recording Healthy. The original model also struggled, identifying only one Healthy recording across eight Healthy participants. All eight came from Thessaloniki, which supplied six COPD participants as well. Aveiro supplied another 26 COPD participants. Site and diagnosis are associated, and these results from one training seed cannot establish the cause of the errors. [Site breakdown](results/mfcc_kauh/bracets_metrics.json) · [Paired external predictions](results/mfcc_kauh/bracets_predictions.csv)
 
@@ -77,7 +81,11 @@ The preparation script extracts the selected WAVs and caches both MFCC and CQCC 
 
 > **Note:** This section records the initial `v1` baseline runs (equal-sampling CQCC vs. original/updated MFCC). See [Staged 2D CNN improvements](#staged-2d-cnn-improvements-v2-cmn-5-fold-ensemble-and-log-mel-ablation) below for the fair square-root CQCC (`0.5004`), upgraded `v2` CQCC (`0.5934`), and 5-fold `v2` MFCC ensemble (`0.5887`).
 
-To regenerate the graphs and validation curves from the saved results, run `python plot_results.py` from this directory with Matplotlib installed.
+![Macro-F1 on official and unseen-patient recordings for CQCC, MFCC, and an always-COPD baseline.](results/figures/macro_f1.svg)
+
+![Official test recall by diagnosis. Updated MFCC identified seven Healthy and two URTI recordings. CQCC identified zero in both groups.](results/figures/diagnosis_recall.svg)
+
+The [validation curve](results/figures/validation.svg) shows how macro-F1 changed during training. The outlined points mark the selected checkpoints. To regenerate the graphs from the saved results, run `python plot_results.py` from this directory with Matplotlib installed.
 
 | Test recordings | Features | Macro-F1 | COPD recall | Healthy recall | URTI recall |
 |---|---|---:|---:|---:|---:|

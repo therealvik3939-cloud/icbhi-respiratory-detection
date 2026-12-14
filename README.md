@@ -37,8 +37,8 @@ The 2D CNN owner also tested a larger fitting cohort with 44 KAUH patients and e
 - [ICBHI_final_database](ICBHI_final_database/) contains 920 WAV recordings (2.18 GB) and their 920 breath-cycle annotation files. The WAVs use Git LFS.
 - [Metadata](data/metadata/) contains the official labels, split, demographics, and filename corrections.
 - [Processed tables](data/processed/) contain the existing patient, recording, and cycle summaries and segmentation metadata.
-- [Scripts](scripts/) and [notebooks](notebooks/) contain the exploration and preprocessing work. Run `python scripts/run_eda.py` to generate the EDA figures locally.
-- [Rubric analysis & explainability](reports/rubric_analysis/README.md) summarizes feature correlation, PCA dimensionality reduction, PCA/t-SNE class separability, and model explainability. It includes instructions to regenerate the figures.
+- [Scripts](scripts/), [notebooks](notebooks/), and [figures](reports/figures/) contain the existing exploration and preprocessing work.
+- [Rubric analysis & explainability](reports/rubric_analysis/README.md) contains feature correlation heatmaps, PCA dimensionality reduction, PCA/t-SNE class separability (Silhouette & Fisher ratio), SHAP TreeExplainer (Random Forest), and 2D CNN Grad-CAM plots.
 
 ### Run the interactive Streamlit demo
 

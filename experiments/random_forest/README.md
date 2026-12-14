@@ -34,7 +34,13 @@ Switching from unweighted recording-level trees to patient-weighted 5-fold CV (`
 
 ### Figures
 
-Run `python experiments/random_forest/plot_results.py` from the repository root to regenerate the figures locally.
+Run `python experiments/random_forest/plot_results.py` to regenerate:
+
+![Random Forest macro-F1 comparison](results/figures/macro_f1.svg)
+
+![Random Forest recall by diagnosis](results/figures/diagnosis_recall.svg)
+
+![Random Forest confusion matrices](results/figures/confusion_matrices.svg)
 
 ## Implementation and handoff
 
